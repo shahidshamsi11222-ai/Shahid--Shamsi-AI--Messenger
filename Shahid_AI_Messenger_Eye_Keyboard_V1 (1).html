@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#168653"><title>Shahid AI Messenger — Eye Keyboard</title>
+<style>
+:root{--g:#168653;--dg:#075b36;--p:#eaf7ef;--bg:#f5faf6;--line:#dcebe1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#183329;font-family:Arial,sans-serif}
+header{background:var(--g);color:#fff;padding:14px;display:flex;gap:10px;align-items:center}
+.logo{background:white;color:var(--g);border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:23px;font-weight:bold}
+header strong{font-size:18px}header small{display:block;opacity:.9;margin-top:4px}
+main{max-width:850px;margin:auto;padding:13px;display:grid;gap:12px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:0 3px 12px #163c2208}
+h3{margin:0 0 10px;color:var(--dg);font-size:16px}
+#videoWrap{position:relative;max-width:360px;margin:auto;background:#14251c;border-radius:13px;overflow:hidden;aspect-ratio:4/3}
+video,canvas{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#video{display:none}#preview{display:grid;place-items:center;color:#d8eee0;text-align:center;padding:20px}
+#target{position:absolute;width:18px;height:18px;border:3px solid #ffdf56;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);display:none;box-shadow:0 0 0 5px #ffffff35}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font:inherit;border:0;border-radius:11px;padding:11px 13px;cursor:pointer}
+.primary{background:var(--g);color:white}.secondary{background:var(--p);color:var(--dg)}button:disabled{opacity:.45}
+#status{font-size:13px;color:#5e7166;line-height:1.7;margin-top:8px}
+#draft{width:100%;min-height:80px;border:1px solid var(--line);border-radius:12px;padding:12px;font:18px Arial,sans-serif;direction:rtl;resize:vertical}
+.keyboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.key{background:#f0f8f2;border:1px solid #d8eadf;color:#174b31;min-height:48px;font-size:21px;position:relative}
+.key.focus{background:#ffeaa0;border:2px solid #d39a00}
+.key small{display:block;font-size:9px;color:#64796b}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.actions button{background:#edf6f0;color:#135b38}
+.tip{font-size:12px;color:#6d7e73;line-height:1.8}
+#sent{color:var(--dg);font-size:13px;min-height:20px}
+@media(max-width:430px){main{padding:8px}.key{min-height:43px;font-size:19px}.card{padding:10px}}
+</style></head>
+<body>
+<header><div class="logo">S</div><div><strong>Shahid AI Messenger</strong><small>آنکھوں سے پیغام لکھنے کا تجرباتی کی بورڈ</small></div></header>
+<main>
+<section class="card">
+<h3>1۔ سامنے والا کیمرہ</h3>
+<div id="videoWrap"><div id="preview">📷<br>کیمرہ شروع کرنے کے لیے نیچے بٹن دبائیں<br><small>اچھی روشنی میں موبائل کو آنکھوں کے سامنے رکھیں</small></div><video id="video" playsinline muted></video><div id="target"></div></div>
+<div class="controls">
+<button class="primary" id="start">کیمرہ شروع کریں</button>
+<button class="secondary" id="calibrate" disabled>آنکھوں کی سمت سیٹ کریں</button>
+<button class="secondary" id="stop" disabled>کیمرہ بند کریں</button>
+</div>
+<div id="status">پہلے کیمرہ شروع کریں۔ یہ تجرباتی سہولت ہے؛ ہر موبائل پر درست کام کرنے کی ضمانت نہیں۔</div>
+</section>
+<section class="card">
+<h3>2۔ آپ کا پیغام</h3>
+<textarea id="draft" placeholder="آنکھوں سے منتخب کیے گئے حروف یہاں آئیں گے..."></textarea>
+<div class="actions">
+<button onclick="addText(' ')">اسپیس</button><button onclick="backspace()">⌫ مٹائیں</button><button onclick="clearDraft()">صاف کریں</button><button class="primary" onclick="sendMessage()">پیغام بھیجیں</button>
+</div><div id="sent"></div>
+</section>
+<section class="card">
+<h3>3۔ اردو حروف — کسی حرف کو دیکھ کر منتخب کریں</h3>
+<div class="tip">آنکھوں کی سمت سیٹ ہونے کے بعد کی بورڈ کے کسی حرف کو تقریباً 1.5 سیکنڈ دیکھیں۔ منتخب حرف پیغام میں شامل ہوگا۔ انگلی سے بٹن دبانا بھی ممکن ہے۔</div>
+<div class="controls"><select id="layout"><option value="ur">اردو کی بورڈ</option><option value="en">English keyboard</option><option value="num">اعداد</option></select></div>
+<div class="keyboard" id="keyboard"></div>
+</section>
+<p class="tip">اہم: یہ ابتدائی تجرباتی ورژن ہے، مکمل طبی یا پیشہ ورانہ Eye-tracking آلہ نہیں۔ کیمرے کی ویڈیو آپ کے موبائل کے اندر پراسیس کرنے کی کوشش کی جاتی ہے؛ آنکھوں کی سمت پہچاننے کے لیے MediaPipe لائبریری انٹرنیٹ سے لوڈ ہوتی ہے۔ اس ڈیمو میں پیغام صرف اسی اسکرین پر تیار ہوتا ہے، ابھی کسی دوسرے شخص کو انٹرنیٹ پر نہیں بھیجا جاتا۔</p>
+</main>
+<script>
+const sets={
+ur:['ا','ب','پ','ت','ٹ','ث','ج','چ','ح','خ','د','ڈ','ذ','ر','ڑ','ز','ژ','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ک','گ','ل','م','ن','و','ہ','ھ','ء','ی','ے','ئ','آ'],
+en:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+num:['1','2','3','4','5','6','7','8','9','0','-','_','@','.','?','!']
+};
+const keyboard=document.getElementById('keyboard'),draft=document.getElementById('draft'),statusEl=document.getElementById('status');
+let stream=null,faceMesh=null,raf=null,calibrating=false,calStep=0,calSamples=[],calibration=null,gaze={x:.5,y:.5},lastKey='',focusSince=0,selectedKey='';
+function renderKeys(){keyboard.innerHTML='';sets[document.getElementById('layout').value].forEach(ch=>{let b=document.createElement('button');b.className='key';b.textContent=ch;b.dataset.key=ch;b.onclick=()=>addText(ch);keyboard.appendChild(b)});}
+document.getElementById('layout').onchange=renderKeys;renderKeys();
+function addText(t){draft.value+=t;draft.focus()}
+function backspace(){draft.value=draft.value.slice(0,-1)}
+function clearDraft(){draft.value=''}
+function sendMessage(){let t=draft.value.trim();if(!t){document.getElementById('sent').textContent='پہلے پیغام لکھیں۔';return}document.getElementById('sent').textContent='ڈیمو پیغام تیار ہوگیا: '+t+' — حقیقی آن لائن ترسیل ابھی شامل نہیں۔'}
+function setStatus(t){statusEl.textContent=t}
+async function loadScripts(){
+ if(window.FaceMesh)return;
+ await new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});
+}
+async function startCamera(){
+ try{
+ setStatus('آنکھوں کی شناخت کی لائبریری لوڈ ہو رہی ہے… انٹرنیٹ آن رکھیں۔');await loadScripts();
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});
+ const video=document.getElementById('video');video.srcObject=stream;await video.play();
+ document.getElementById('preview').style.display='none';video.style.display='block';
+ faceMesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/'+f});
+ faceMesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.55,minTrackingConfidence:.55});
+ faceMesh.onResults(onResults);
+ document.getElementById('start').disabled=true;document.getElementById('calibrate').disabled=false;document.getElementById('stop').disabled=false;
+ setStatus('کیمرہ چل رہا ہے۔ اب "آنکھوں کی سمت سیٹ کریں" دبائیں۔');
+ async function loop(){if(!stream)return;try{await faceMesh.send({image:video})}catch(e){}raf=requestAnimationFrame(loop)}loop();
+ }catch(e){setStatus('کیمرہ شروع نہیں ہوسکا۔ Chrome میں کیمرے کی اجازت دیں، انٹرنیٹ چیک کریں، اور فائل کو Chrome میں کھولیں۔ اگر فائل کے ذریعے کیمرہ بلاک ہو تو محفوظ HTTPS ہوسٹنگ درکار ہوسکتی ہے۔')}
+}
+function onResults(results){
+ if(!results.multiFaceLandmarks||!results.multiFaceLandmarks.length){setStatus('چہرہ نظر نہیں آرہا۔ موبائل سیدھا رکھیں اور روشنی بہتر کریں۔');return}
+ const lm=results.multiFaceLandmarks[0];
+ const avg=ids=>({x:ids.reduce((s,i)=>s+lm[i].x,0)/ids.length,y:ids.reduce((s,i)=>s+lm[i].y,0)/ids.length});
+ const li=avg([468,469,470,471,472]),ri=avg([473,474,475,476,477]);
+ const left=avg([33,133]),right=avg([362,263]);
+ const ltop=avg([159]),lbot=avg([145]),rtop=avg([386]),rbot=avg([374]);
+ const eyeX=( ((li.x-lm[33].x)/(lm[133].x-lm[33].x)) + ((ri.x-lm[362].x)/(lm[263].x-lm[362].x)) )/2;
+ const eyeY=( ((li.y-ltop.y)/(lbot.y-ltop.y)) + ((ri.y-rtop.y)/(rbot.y-rtop.y)) )/2;
+ const point={x:eyeX,y:eyeY};
+ if(calibrating){calSamples[calStep].push(point);return}
+ if(calibration){
+  gaze.x=clamp((point.x-calibration.minX)/(calibration.maxX-calibration.minX),0,1);
+  gaze.y=clamp((point.y-calibration.minY)/(calibration.maxY-calibration.minY),0,1);
+  // Mirror horizontal mapping for front camera gaze coordinates.
+  gaze.x=1-gaze.x;
+  const x=Math.min(.999,Math.max(0,gaze.x)),y=Math.min(.999,Math.max(0,gaze.y));
+  const cols=5,rows=Math.ceil(keyboard.children.length/cols);
+  const idx=Math.min(keyboard.children.length-1,Math.floor(y*rows)*cols+Math.floor(x*cols));
+  const el=keyboard.children[idx];if(el){const k=el.dataset.key;if(k!==lastKey){lastKey=k;focusSince=Date.now();highlight(el)}else if(Date.now()-focusSince>1500&&selectedKey!==k){selectedKey=k;addText(k);setStatus('حرف "'+k+'" منتخب ہوگیا۔ اگلا حرف دیکھیں۔');focusSince=Date.now()+900;}}
+ }
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function highlight(el){document.querySelectorAll('.key').forEach(k=>k.classList.remove('focus'));el.classList.add('focus')}
+document.getElementById('calibrate').onclick=()=>{
+ if(!faceMesh){return}
+ calibrating=true;calStep=0;calSamples=[[],[],[],[],[]];calibration=null;
+ const names=['درمیان','بائیں طرف','دائیں طرف','اوپر','نیچے'];
+ const target=document.getElementById('target');target.style.display='block';
+ const positions=[[50,50],[15,50],[85,50],[50,15],[50,85]];
+ function step(){
+  if(calStep>=5){
+   const all=calSamples.flat();const xs=all.map(p=>p.x),ys=all.map(p=>p.y);
+   calibration={minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+   // Expand narrow calibration ranges slightly for stability.
+   if(calibration.maxX-calibration.minX<.06||calibration.maxY-calibration.minY<.04){calibration=null;calibrating=false;target.style.display='none';setStatus('آنکھوں کی حرکت واضح نہیں ملی۔ موبائل کو سیدھا رکھ کر دوبارہ کوشش کریں۔');return}
+   calibrating=false;target.style.display='none';setStatus('سیٹنگ مکمل! اب کی بورڈ پر ایک حرف کو 1.5 سیکنڈ دیکھیں۔ اگر حرف غلط منتخب ہو تو دوبارہ سیٹنگ کریں۔');return;
+  }
+  target.style.left=positions[calStep][0]+'%';target.style.top=positions[calStep][1]+'%';
+  setStatus('کیمرے کے منظر میں پیلے دائرے کو دیکھیں: '+names[calStep]+'۔ دو سیکنڈ اسی طرف دیکھیں۔');
+  setTimeout(()=>{calStep++;step()},2600);
+ }
+ step();
+};
+document.getElementById('start').onclick=startCamera;
+document.getElementById('stop').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cancelAnimationFrame(raf);document.getElementById('video').style.display='none';document.getElementById('preview').style.display='grid';document.getElementById('start').disabled=false;document.getElementById('calibrate').disabled=true;document.getElementById('stop').disabled=true;calibration=null;setStatus('کیمرہ بند ہوگیا۔')};
+</script></body></html>
